@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImageAR Studio</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#18202b;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0}header{background:#111827;color:#fff;padding:22px max(20px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.5px}.pill{font-size:12px;padding:6px 10px;border-radius:99px;background:#164e3b;color:#b8f7d5}
+main{max-width:1100px;margin:28px auto;padding:0 18px}.intro{margin-bottom:22px}.intro h1{font-size:clamp(26px,4vw,38px);margin:0 0 8px}.intro p{color:#667085;margin:0;line-height:1.5}
+.grid{display:grid;grid-template-columns: minmax(0,1fr) minmax(300px,.85fr);gap:18px}
+.panel{background:#fff;border:1px solid #e4e8ef;border-radius:18px;padding:20px;box-shadow:0 8px 28px #18202b0a}
+h2{font-size:17px;margin:0 0 14px}.field{margin:16px 0}.field label{display:block;font-weight:650;font-size:13px;margin-bottom:8px}
+input[type=file],input[type=url],input[type=text]{width:100%;border:1px solid #d6dce5;border-radius:10px;padding:11px;background:#fff;font:inherit}
+.hint{font-size:12px;color:#778196;line-height:1.5;margin-top:6px}
+.preview{display:flex;gap:12px;align-items:center;margin-top:10px}.preview img{width:90px;height:70px;object-fit:contain;background:#f2f4f7;border-radius:8px}.preview video{width:120px;max-height:75px;background:#111;border-radius:8px}
+button{border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;background:#5b4bdb;color:white}
+button.secondary{background:#edf0f5;color:#263244}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.status{font-size:13px;color:#4b5563;background:#f6f7fa;border-radius:10px;padding:11px;margin-top:14px;min-height:42px;line-height:1.45}
+.progress{height:7px;background:#e9edf3;border-radius:99px;overflow:hidden;margin-top:10px}.progress span{display:block;height:100%;width:0;background:#5b4bdb;transition:width .2s}
+#ar-container{width:100%;height:390px;background:#101828;border-radius:12px;overflow:hidden;position:relative}
+#ar-container video{width:100%;height:100%;object-fit:cover}
+.empty{height:100%;display:grid;place-items:center;color:#cbd5e1;text-align:center;padding:24px}
+.toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin:12px 0}.toggle input{width:17px;height:17px}
+.qr-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px}#qrcode{background:#fff;padding:8px;border:1px solid #e5e7eb;border-radius:10px;min-width:116px;min-height:116px}
+.note{font-size:12px;color:#667085;line-height:1.55}.full{grid-column:1/-1}
+footer{text-align:center;color:#8992a1;font-size:12px;padding:24px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}#ar-container{height:320px}header{padding:18px}}
+</style>
+</head>
+<body>
+<header><div class="brand">◈ ImageAR Studio</div><span class="pill">LOCAL PROTOTYPE</span></header>
+<main>
+  <section class="intro"><h1>Turn a printed image into an AR video</h1><p>Upload a target image and its video, compile the image target, then scan the printed image using your phone camera.</p></section>
+  <div class="grid">
+    <section class="panel">
+      <h2>1. Create your experience</h2>
+      <div class="field">
+        <label for="targetFile">Target image (JPG / PNG)</label>
+        <input id="targetFile" type="file" accept="image/jpeg,image/png,image/webp">
+        <div id="imagePreview" class="preview" hidden><img id="targetThumb" alt="Target preview"><span id="targetName" class="hint"></span></div>
+        <div class="hint">Choose a clear, detailed image with plenty of visual features. Avoid plain logos, repetitive patterns, or glossy reflections.</div>
+      </div>
+      <div class="field">
+        <label for="videoFile">Video to play (MP4 recommended)</label>
+        <input id="videoFile" type="file" accept="video/mp4,video/webm,video/ogg">
+        <div id="videoPreview" class="preview" hidden><video id="videoThumb" controls muted playsinline></video><span id="videoName" class="hint"></span></div>
+      </div>
+      <label class="toggle"><input id="loopVideo" type="checkbox" checked> Loop video</label>
+      <label class="toggle"><input id="muteVideo" type="checkbox" checked> Start muted (recommended for mobile autoplay)</label>
+      <div class="actions">
+        <button id="compileBtn" disabled>Compile target image</button>
+        <button id="startBtn" class="secondary" disabled>Start AR scanner</button>
+        <button id="stopBtn" class="secondary" disabled>Stop scanner</button>
+      </div>
+      <div class="progress"><span id="progressBar"></span></div>
+      <div id="status" class="status" role="status">Choose an image and video to begin. Your files stay in this browser session; nothing is uploaded to a server.</div>
+    </section>
+    <section class="panel">
+      <h2>2. Live AR scanner</h2>
+      <div id="ar-container"><div class="empty"><div><div style="font-size:38px">▣</div><strong>Camera preview appears here</strong><p class="note">Compile your target, then start the scanner.</p></div></div></div>
+      <p class="note">Allow camera access when prompted. Point the camera at the exact target image used during setup. For best tracking, keep the image flat, well lit, and fully visible.</p>
+    </section>
+    <section class="panel full">
+      <h2>3. QR code / share link</h2>
+      <div class="field">
+        <label for="shareUrl">URL of this AR page</label>
+        <input id="shareUrl" type="url" placeholder="https://your-site.com/imagear/">
+        <div class="hint">Enter a URL that another device can open. A QR code containing localhost will only work on the same device.</div>
+      </div>
+      <div class="actions"><button id="qrBtn" class="secondary">Generate QR code</button></div>
+      <div class="qr-wrap"><div id="qrcode"><span class="note">QR preview</span></div><div class="note">This prototype generates a QR code for the page URL. To make the AR experience work on another phone, host this page and its target/video assets online, or serve it over your local Wi-Fi using your computer's LAN IP. The current prototype does not package the uploaded files into the QR code.</div></div>
+    </section>
+  </div>
+</main>
+<footer>ImageAR Studio · Prototype · Camera access requires HTTPS or localhost</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { MindARThree } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js';
+import { Compiler } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
+
+const $ = id => document.getElementById(id);
+let targetImage=null, videoUrl=null, mindFile=null, mindar=null, videoEl=null, videoTexture=null, arRenderer=null, targetAspect=0.5625;
+const status = msg => $('status').textContent=msg;
+const setProgress = n => $('progressBar').style.width=n+'%';
+
+$('targetFile').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f)return;
+  if(targetImage)URL.revokeObjectURL(targetImage);
+  targetImage=URL.createObjectURL(f);
+  $('targetThumb').src=targetImage; $('targetName').textContent=f.name; $('imagePreview').hidden=false;
+  $('compileBtn').disabled=false; mindFile=null; $('startBtn').disabled=true;
+  status('Target image selected. Now compile it to create the tracking data.');
+});
+$('videoFile').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f)return;
+  if(videoUrl)URL.revokeObjectURL(videoUrl);
+  videoUrl=URL.createObjectURL(f); $('videoThumb').src=videoUrl;
+  $('videoName').textContent=f.name; $('videoPreview').hidden=false;
+  updateStart();
+});
+function updateStart(){ $('startBtn').disabled=!(mindFile && videoUrl); }
+
+$('compileBtn').addEventListener('click', async()=>{
+  if(!targetImage)return;
+  $('compileBtn').disabled=true; setProgress(0); status('Preparing image target…');
+  try{
+    const img=new Image(); img.src=targetImage; await img.decode();
+    targetAspect=img.height/img.width;
+    const compiler=new Compiler();
+    await compiler.compileImageTargets([img], p=>{setProgress(Math.round(p*100));status('Compiling image target… '+Math.round(p*100)+'%');});
+    mindFile=await compiler.exportData();
+    setProgress(100); status('Target compiled successfully. Start the AR scanner when ready.');
+    updateStart();
+  }catch(err){console.error(err);status('Could not compile this image: '+(err.message||err)+'. Try a sharper, more detailed image.');}
+  finally{$('compileBtn').disabled=false;}
+});
+
+$('startBtn').addEventListener('click', async()=>{
+  if(!mindFile||!videoUrl)return;
+  $('startBtn').disabled=true; status('Starting camera… Please allow camera access.');
+  try{
+    await stopAR();
+    const container=$('ar-container'); container.innerHTML='';
+    mindar=new MindARThree({container, imageTargetSrc:URL.createObjectURL(new Blob([mindFile],{type:'application/octet-stream'})), uiLoading:'yes', uiScanning:'yes', uiError:'yes'});
+    const {renderer, scene, camera}=mindar;
+    arRenderer=renderer;
+    const anchor=mindar.addAnchor(0);
+    videoEl=document.createElement('video');
+    videoEl.src=videoUrl; videoEl.loop=$('loopVideo').checked; videoEl.muted=$('muteVideo').checked;
+    videoEl.playsInline=true; videoEl.crossOrigin='anonymous'; videoEl.setAttribute('playsinline','');
+    videoTexture=new THREE.VideoTexture(videoEl);
+    const material=new THREE.MeshBasicMaterial({map:videoTexture,side:THREE.DoubleSide});
+    // MindAR image targets use a normalized target plane approximately 1 x aspect ratio.
+    const geometry=new THREE.PlaneGeometry(1,targetAspect);
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.z=0.01; anchor.group.add(mesh);
+    anchor.onTargetFound=()=>{videoEl.play().catch(()=>status('Tap the video area or enable playback if autoplay is blocked by your browser.'));status('Image found — playing video.');};
+    anchor.onTargetLost=()=>{videoEl.pause();status('Target image lost. Point the camera at the image again.');};
+    await mindar.start();
+    renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+    $('stopBtn').disabled=false; status('Scanner is running. Point the camera at your target image.');
+  }catch(err){console.error(err);status('Could not start AR: '+(err.message||err)+'. Use HTTPS or localhost and check camera permission.');$('startBtn').disabled=false;await stopAR();}
+});
+async function stopAR(){
+  if(videoEl){videoEl.pause();videoEl.removeAttribute('src');videoEl.load();videoEl=null;}
+  if(mindar){try{mindar.stop();}catch(e){} mindar=null;}
+  if(arRenderer){try{arRenderer.setAnimationLoop(null);}catch(e){} arRenderer=null;}
+  $('stopBtn').disabled=true;
+}
+$('stopBtn').addEventListener('click',async()=>{await stopAR();$('ar-container').innerHTML='<div class="empty"><div><div style="font-size:38px">▣</div><strong>Scanner stopped</strong><p class="note">Start the scanner when you are ready.</p></div></div>';updateStart();status('Scanner stopped.');});
+$('qrBtn').addEventListener('click',()=>{
+  const url=$('shareUrl').value.trim();
+  if(!url){status('Enter the URL of this AR page first.');return;}
+  try{new URL(url);}catch(e){status('Please enter a valid URL including https:// or http://');return;}
+  $('qrcode').innerHTML='';
+  if(!window.QRCode){status('QR library did not load. Check your internet connection.');return;}
+  new QRCode($('qrcode'),{text:url,width:120,height:120,correctLevel:QRCode.CorrectLevel.M});
+  status('QR code generated. It points to the URL you entered.');
+});
+window.addEventListener('beforeunload',()=>{if(targetImage)URL.revokeObjectURL(targetImage);if(videoUrl)URL.revokeObjectURL(videoUrl);});
+</script>
+</body>
+</html>
